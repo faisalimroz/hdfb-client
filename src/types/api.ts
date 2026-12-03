@@ -125,6 +125,7 @@ export interface GalleryPhoto {
   caption_bn: string;
   imageUrl: string;
   categoryTag: string;
+  categoryTag_bn?: string;
   createdAt: string;
 }
 

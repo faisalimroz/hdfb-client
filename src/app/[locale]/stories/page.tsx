@@ -1,18 +1,10 @@
 import React from 'react';
 import Link from 'next/link';
 import type { Metadata } from 'next';
-import { ArrowRight, Calendar } from 'lucide-react';
-import { Badge } from '@/components/ui/badge';
-import { Card, CardContent, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
-import { fetchPublicApi, resolveMediaUrl } from '@/lib/api';
-import {
-  buildLocaleMetadata,
-  getStoryTypeLabel,
-  normalizeLocale,
-  pickText,
-  t,
-} from '@/lib/i18n';
-import { cn, formatDateLocalized } from '@/lib/utils';
+import { StoryCard } from '@/components/public/StoryCard';
+import { fetchPublicApi } from '@/lib/api';
+import { buildLocaleMetadata, normalizeLocale, t } from '@/lib/i18n';
+import { cn } from '@/lib/utils';
 import { Story, StoryType } from '@/types/api';
 
 export const dynamic = 'force-dynamic';
@@ -95,59 +87,9 @@ export default async function StoriesPage({
 
         {stories.length > 0 ? (
           <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
-            {stories.map((story) => {
-              const title = pickText(story as unknown as Record<string, unknown>, 'title', locale);
-              const summary = pickText(
-                story as unknown as Record<string, unknown>,
-                'summary',
-                locale
-              );
-
-              return (
-                <Card
-                  key={story._id}
-                  className="flex h-full flex-col overflow-hidden border-slate-200 bg-white transition hover:shadow-md"
-                >
-                  <div className="relative aspect-[16/10] w-full overflow-hidden bg-slate-100">
-                    {story.coverImage && (
-                      <img
-                        src={resolveMediaUrl(story.coverImage)}
-                        alt={title}
-                        className="h-full w-full object-cover"
-                      />
-                    )}
-                    <div className="absolute left-3 top-3">
-                      <Badge variant="primary">
-                        {getStoryTypeLabel(story.storyType, locale)}
-                      </Badge>
-                    </div>
-                  </div>
-                  <CardHeader className="pb-2">
-                    <CardTitle className="line-clamp-2 text-lg text-[#0F294A]">{title}</CardTitle>
-                  </CardHeader>
-                  <CardContent className="flex-1 space-y-3">
-                    <p className="line-clamp-3 text-sm leading-relaxed text-slate-600">
-                      {summary}
-                    </p>
-                    {story.publishedAt && (
-                      <div className="flex items-center gap-1.5 text-xs text-slate-500">
-                        <Calendar className="h-3.5 w-3.5 text-[#3399ff]" />
-                        <span>{formatDateLocalized(story.publishedAt, locale)}</span>
-                      </div>
-                    )}
-                  </CardContent>
-                  <CardFooter className="border-t border-slate-100 pt-4">
-                    <Link
-                      href={`/${locale}/stories/${story.slug}`}
-                      className="inline-flex items-center text-sm font-semibold text-[#3399ff] hover:underline"
-                    >
-                      {dict.stories.readMore}
-                      <ArrowRight className="ml-1.5 h-4 w-4" />
-                    </Link>
-                  </CardFooter>
-                </Card>
-              );
-            })}
+            {stories.map((story) => (
+              <StoryCard key={story._id} locale={locale} story={story} />
+            ))}
           </div>
         ) : (
           <div className="rounded-xl border border-dashed border-slate-200 p-12 text-center text-slate-500">

@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { Inter, Noto_Sans_Bengali } from 'next/font/google';
+import { Toaster } from 'react-hot-toast';
 import './globals.css';
 
 const inter = Inter({
@@ -28,6 +29,7 @@ export default function RootLayout({
   return (
     <html lang="en" className={`${inter.variable} ${notoBengali.variable}`}>
       <body className="min-h-screen bg-white text-[#0F294A] antialiased font-sans">
+        <Toaster position="top-right" toastOptions={{ duration: 3500 }} />
         {children}
       </body>
     </html>

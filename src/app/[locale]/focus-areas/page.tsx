@@ -1,11 +1,8 @@
 import React from 'react';
-import Link from 'next/link';
 import type { Metadata } from 'next';
-import { ArrowRight, Heart } from 'lucide-react';
-import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
+import { FocusAreaCard } from '@/components/public/FocusAreaCard';
 import { fetchPublicApi } from '@/lib/api';
-import { buildLocaleMetadata, normalizeLocale, pickText, t } from '@/lib/i18n';
+import { buildLocaleMetadata, normalizeLocale, t } from '@/lib/i18n';
 import { Category } from '@/types/api';
 
 export const dynamic = 'force-dynamic';
@@ -47,48 +44,9 @@ export default async function FocusAreasPage({ params }: { params: { locale: str
         </div>
 
         <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
-          {categories.map((cat) => {
-            const name = pickText(cat as unknown as Record<string, unknown>, 'name', locale);
-            const description = pickText(
-              cat as unknown as Record<string, unknown>,
-              'description',
-              locale
-            );
-
-            return (
-              <Card
-                key={cat._id}
-                className="flex h-full flex-col border-slate-200 bg-white transition hover:border-[#3399ff]/60 hover:shadow-md"
-              >
-                <CardHeader>
-                  <div className="mb-2 h-1.5 w-12 rounded-full bg-[#3399ff]" />
-                  <CardTitle className="text-xl text-[#0F294A]">{name}</CardTitle>
-                </CardHeader>
-                <CardContent className="flex-1">
-                  <p className="text-sm leading-relaxed text-slate-600">{description}</p>
-                </CardContent>
-                <CardFooter className="flex items-center justify-between gap-2 border-t border-slate-100 pt-4">
-                  <Link
-                    href={`/${locale}/focus-areas/${cat.slug}`}
-                    className="inline-flex items-center text-sm font-semibold text-[#0F294A] hover:text-[#3399ff]"
-                  >
-                    {dict.focusAreas.exploreProjects}
-                    <ArrowRight className="ml-1 h-4 w-4" />
-                  </Link>
-                  <Button
-                    asChild
-                    size="sm"
-                    className="bg-[#3399ff] hover:bg-[#1a80e6] text-white"
-                  >
-                    <Link href={`/${locale}/donate?category=${encodeURIComponent(cat._id)}`}>
-                      <Heart className="mr-1.5 h-3.5 w-3.5 fill-current" />
-                      {dict.nav.donate}
-                    </Link>
-                  </Button>
-                </CardFooter>
-              </Card>
-            );
-          })}
+          {categories.map((cat) => (
+            <FocusAreaCard key={cat._id} locale={locale} category={cat} />
+          ))}
         </div>
       </div>
     </div>

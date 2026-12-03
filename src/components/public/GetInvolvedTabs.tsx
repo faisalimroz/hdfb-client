@@ -2,6 +2,7 @@
 
 import React, { useState } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { Briefcase, Calendar, CheckCircle2, HeartHandshake, MapPin } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
@@ -22,6 +23,7 @@ interface GetInvolvedTabsProps {
 
 export function GetInvolvedTabs({ locale, careers, initialTab }: GetInvolvedTabsProps) {
   const dict = t(locale);
+  const router = useRouter();
   const defaultTab = initialTab === 'career' ? 'career' : 'volunteer';
 
   const [form, setForm] = useState({
@@ -232,10 +234,21 @@ export function GetInvolvedTabs({ locale, careers, initialTab }: GetInvolvedTabs
                   locale
                 );
 
+                const careerHref = `/${locale}/get-involved/career/${career.slug}`;
+
                 return (
                   <Card
                     key={career._id}
-                    className="flex flex-col border-slate-200 bg-white transition hover:border-[#3399ff] hover:shadow-md"
+                    role="link"
+                    tabIndex={0}
+                    onClick={() => router.push(careerHref)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        router.push(careerHref);
+                      }
+                    }}
+                    className="flex cursor-pointer flex-col border-slate-200 bg-white transition hover:border-[#3399ff] hover:shadow-md focus:outline-none focus:ring-2 focus:ring-[#3399ff]"
                   >
                     <CardHeader>
                       <CardTitle className="text-xl text-[#0F294A]">{title}</CardTitle>
@@ -258,7 +271,7 @@ export function GetInvolvedTabs({ locale, careers, initialTab }: GetInvolvedTabs
                         asChild
                         className="bg-[#3399ff] hover:bg-[#1a80e6] text-white font-semibold"
                       >
-                        <Link href={`/${locale}/get-involved/career/${career.slug}`}>
+                        <Link href={careerHref} onClick={(e) => e.stopPropagation()}>
                           {dict.getInvolved.applyBtn}
                         </Link>
                       </Button>

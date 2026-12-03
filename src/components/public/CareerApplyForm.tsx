@@ -8,6 +8,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { apiClient, extractApiErrorMessage } from '@/lib/api';
 import { Locale, t } from '@/lib/i18n';
+import { showUploadToast } from '@/lib/toast';
 
 interface CareerApplyFormProps {
   locale: Locale;
@@ -61,6 +62,11 @@ export function CareerApplyForm({ locale, careerId }: CareerApplyFormProps) {
       await apiClient.post(`/careers/${careerId}/apply`, fd, {
         headers: { 'Content-Type': 'multipart/form-data' },
       });
+      showUploadToast(
+        locale === 'bn'
+          ? 'সিভি আপলোড এবং আবেদন জমা হয়েছে!'
+          : 'CV uploaded & application submitted!'
+      );
       setSuccess(true);
     } catch (err) {
       setError(extractApiErrorMessage(err));
@@ -244,7 +250,17 @@ export function CareerApplyForm({ locale, careerId }: CareerApplyFormProps) {
                 type="file"
                 accept=".pdf,.doc,.docx"
                 className="sr-only"
-                onChange={(e) => setCvFile(e.target.files?.[0] ?? null)}
+                onChange={(e) => {
+                  const selected = e.target.files?.[0] ?? null;
+                  setCvFile(selected);
+                  if (selected) {
+                    showUploadToast(
+                      locale === 'bn'
+                        ? `সিভি নির্বাচিত হয়েছে: ${selected.name}`
+                        : `CV selected: ${selected.name}`
+                    );
+                  }
+                }}
               />
             </label>
           </div>

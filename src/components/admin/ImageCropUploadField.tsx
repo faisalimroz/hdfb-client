@@ -12,6 +12,7 @@ import {
 } from '@/components/ui/dialog';
 import { Label } from '@/components/ui/label';
 import { apiClient, extractApiErrorMessage, resolveMediaUrl } from '@/lib/api';
+import { showUploadToast } from '@/lib/toast';
 import { cn } from '@/lib/utils';
 
 interface ImageCropUploadFieldProps {
@@ -106,6 +107,11 @@ export function ImageCropUploadField({
         headers: { 'Content-Type': 'multipart/form-data' },
       });
       onChange(res.data.data.url);
+      showUploadToast(
+        file instanceof File && file.type.startsWith('video/')
+          ? 'Video uploaded successfully!'
+          : 'Image uploaded successfully!'
+      );
     } catch (err) {
       setError(extractApiErrorMessage(err));
     } finally {

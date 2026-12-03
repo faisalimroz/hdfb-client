@@ -13,11 +13,11 @@ export function PartnersMarquee({ locale, partners }: PartnersMarqueeProps) {
   if (!partners || partners.length === 0) return null;
 
   const baseList =
-    partners.length >= 5
+    partners.length >= 6
       ? partners
-      : Array.from({ length: Math.ceil(5 / partners.length) })
+      : Array.from({ length: Math.ceil(6 / partners.length) })
           .flatMap(() => partners)
-          .slice(0, Math.max(5, partners.length));
+          .slice(0, Math.max(6, partners.length));
 
   const duplicated = [...baseList, ...baseList];
 

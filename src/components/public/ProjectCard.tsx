@@ -1,5 +1,8 @@
+'use client';
+
 import React from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { ArrowRight, Heart } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -15,10 +18,12 @@ interface ProjectCardProps {
 
 /**
  * Displays a public project/initiative card.
+ * Clicking anywhere on the card navigates to its detail page; inner Donate/Details links stop propagation.
  * Strictly NEVER renders collected/raised amounts or progress bars.
  */
 export function ProjectCard({ locale, project }: ProjectCardProps) {
   const dict = t(locale);
+  const router = useRouter();
   const title = pickText(project as unknown as Record<string, unknown>, 'title', locale);
   const summary = pickText(project as unknown as Record<string, unknown>, 'summary', locale);
 
@@ -32,12 +37,24 @@ export function ProjectCard({ locale, project }: ProjectCardProps) {
     ? pickText(categoryObj as unknown as Record<string, unknown>, 'name', locale)
     : '';
 
+  const detailHref = `/${locale}/our-initiative/${project.slug}`;
   const donateHref = `/${locale}/donate?category=${encodeURIComponent(
     categoryId
   )}&project=${encodeURIComponent(project._id)}`;
 
   return (
-    <Card className="flex h-full flex-col overflow-hidden border-slate-200 bg-white transition hover:shadow-md">
+    <Card
+      role="link"
+      tabIndex={0}
+      onClick={() => router.push(detailHref)}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          router.push(detailHref);
+        }
+      }}
+      className="flex h-full cursor-pointer flex-col overflow-hidden border-slate-200 bg-white transition hover:border-[#3399ff]/60 hover:shadow-md focus:outline-none focus:ring-2 focus:ring-[#3399ff]"
+    >
       <div className="relative aspect-[16/10] w-full overflow-hidden bg-slate-100">
         {project.coverImage ? (
           <img
@@ -65,7 +82,8 @@ export function ProjectCard({ locale, project }: ProjectCardProps) {
 
       <CardFooter className="flex items-center justify-between gap-2 border-t border-slate-100 pt-4">
         <Link
-          href={`/${locale}/our-initiative/${project.slug}`}
+          href={detailHref}
+          onClick={(e) => e.stopPropagation()}
           className="inline-flex items-center text-sm font-semibold text-[#0F294A] hover:text-[#3399ff]"
         >
           {dict.home.viewDetails}
@@ -77,7 +95,7 @@ export function ProjectCard({ locale, project }: ProjectCardProps) {
           size="sm"
           className="bg-[#3399ff] hover:bg-[#1a80e6] text-white font-semibold"
         >
-          <Link href={donateHref}>
+          <Link href={donateHref} onClick={(e) => e.stopPropagation()}>
             <Heart className="mr-1.5 h-3.5 w-3.5 fill-current" />
             {dict.nav.donate}
           </Link>

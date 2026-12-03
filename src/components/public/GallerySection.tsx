@@ -19,15 +19,49 @@ interface GallerySectionProps {
   photos: GalleryPhoto[];
 }
 
+const GALLERY_TAG_BN_FALLBACK: Record<string, string> = {
+  'winter relief': 'শীতবস্ত্র সহায়তা',
+  'winter cloth distribution': 'শীতবস্ত্র বিতরণ',
+  education: 'শিক্ষা',
+  'education & women empowerment': 'শিক্ষা ও নারীর ক্ষমতায়ন',
+  empowerment: 'নারীর ক্ষমতায়ন',
+  'women empowerment': 'নারীর ক্ষমতায়ন',
+  healthcare: 'স্বাস্থ্যসেবা',
+  'health & hygiene': 'স্বাস্থ্য ও পরিচ্ছন্নতা',
+  climate: 'জলবায়ু',
+  'climate change': 'জলবায়ু পরিবর্তন',
+  'ramadan relief': 'রমজান সহায়তা',
+  'ramadan upohar': 'রমজান উপহার',
+  'book donation': 'বই বিতরণ',
+  relief: 'মানবিক সহায়তা',
+  volunteer: 'স্বেচ্ছাসেবক',
+  volunteers: 'স্বেচ্ছাসেবক',
+};
+
+function getGalleryTagLabel(tagEn: string, tagBn: string | undefined, locale: Locale): string {
+  if (locale === 'en') return tagEn;
+  if (tagBn && tagBn.trim()) return tagBn;
+  return GALLERY_TAG_BN_FALLBACK[tagEn.trim().toLowerCase()] ?? tagEn;
+}
+
 export function GallerySection({ locale, photos }: GallerySectionProps) {
   const dict = t(locale);
   const [selectedTag, setSelectedTag] = useState<string>('ALL');
   const [activePhoto, setActivePhoto] = useState<GalleryPhoto | null>(null);
 
-  const tags = useMemo(() => {
-    const unique = Array.from(new Set(photos.map((p) => p.categoryTag).filter(Boolean)));
-    return unique;
-  }, [photos]);
+  const tagItems = useMemo(() => {
+    const map = new Map<string, { tagEn: string; label: string }>();
+    for (const p of photos) {
+      if (!p.categoryTag) continue;
+      if (!map.has(p.categoryTag)) {
+        map.set(p.categoryTag, {
+          tagEn: p.categoryTag,
+          label: getGalleryTagLabel(p.categoryTag, p.categoryTag_bn, locale),
+        });
+      }
+    }
+    return Array.from(map.values());
+  }, [photos, locale]);
 
   const filtered = useMemo(() => {
     if (selectedTag === 'ALL') return photos;
@@ -48,7 +82,7 @@ export function GallerySection({ locale, photos }: GallerySectionProps) {
           </p>
         </div>
 
-        {tags.length > 0 && (
+        {tagItems.length > 0 && (
           <div className="mb-8 flex flex-wrap justify-center gap-2">
             <button
               type="button"
@@ -62,19 +96,19 @@ export function GallerySection({ locale, photos }: GallerySectionProps) {
             >
               {dict.home.allPhotos}
             </button>
-            {tags.map((tag) => (
+            {tagItems.map((item) => (
               <button
-                key={tag}
+                key={item.tagEn}
                 type="button"
-                onClick={() => setSelectedTag(tag)}
+                onClick={() => setSelectedTag(item.tagEn)}
                 className={cn(
                   'rounded-full px-4 py-1.5 text-xs font-semibold transition-colors border',
-                  selectedTag === tag
+                  selectedTag === item.tagEn
                     ? 'bg-[#3399ff] text-white border-[#3399ff]'
                     : 'bg-white text-[#0F294A] border-slate-200 hover:border-[#3399ff]'
                 )}
               >
-                {tag}
+                {item.label}
               </button>
             ))}
           </div>
@@ -132,7 +166,11 @@ export function GallerySection({ locale, photos }: GallerySectionProps) {
                   {pickText(activePhoto as unknown as Record<string, unknown>, 'caption', locale)}
                 </DialogTitle>
                 <DialogDescription className="text-xs text-[#3399ff] font-semibold">
-                  {activePhoto.categoryTag}
+                  {getGalleryTagLabel(
+                    activePhoto.categoryTag,
+                    activePhoto.categoryTag_bn,
+                    locale
+                  )}
                 </DialogDescription>
               </DialogHeader>
             </>

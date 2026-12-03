@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
-import { CheckCircle2, Plus, Save, X } from 'lucide-react';
+import { Plus, Save, X } from 'lucide-react';
 import {
   BilingualFieldPair,
   hasBlankBilingualFields,
@@ -13,12 +13,12 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import { apiClient, extractApiErrorMessage } from '@/lib/api';
+import { showUploadToast } from '@/lib/toast';
 import { SocialLink } from '@/types/api';
 
 export default function AdminSiteControlsPage() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
-  const [savedMsg, setSavedMsg] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const [youtubeVideoUrl, setYoutubeVideoUrl] = useState('');
@@ -109,7 +109,6 @@ export default function AdminSiteControlsPage() {
     if (invalid) return;
     setSaving(true);
     setError(null);
-    setSavedMsg(false);
     try {
       await apiClient.put('/admin/settings', {
         youtubeVideoUrl,
@@ -117,7 +116,7 @@ export default function AdminSiteControlsPage() {
         footer,
         legalPages,
       });
-      setSavedMsg(true);
+      showUploadToast('Site settings saved successfully!');
     } catch (err) {
       setError(extractApiErrorMessage(err));
     } finally {
@@ -149,11 +148,6 @@ export default function AdminSiteControlsPage() {
         </Button>
       </div>
 
-      {savedMsg && (
-        <div className="flex items-center gap-2 rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-sm font-medium text-emerald-800">
-          <CheckCircle2 className="h-4 w-4" /> Site settings saved successfully.
-        </div>
-      )}
       {error && (
         <div className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">
           {error}

@@ -1,11 +1,18 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { CheckCircle2, CreditCard, Heart, QrCode, ShieldCheck, Smartphone } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { apiClient, extractApiErrorMessage } from '@/lib/api';
@@ -61,31 +68,8 @@ export function DonationCheckoutForm({
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const [qrState, setQrState] = useState<{
-    transactionId: string;
-    qrPayload: string;
-  } | null>(null);
-
-  // Poll status if direct Bangla QR modal is active
-  useEffect(() => {
-    if (!qrState) return;
-    const interval = window.setInterval(async () => {
-      try {
-        const res = await apiClient.get<{
-          success: boolean;
-          data: { status: string; transactionId: string };
-        }>(`/donations/${qrState.transactionId}/status`);
-        if (res.data.data.status === 'COMPLETED') {
-          window.clearInterval(interval);
-          router.push(`/${locale}/donate/invoice/${qrState.transactionId}`);
-        }
-      } catch {
-        // Ignore transient polling error
-      }
-    }, 3000);
-
-    return () => window.clearInterval(interval);
-  }, [qrState, locale, router]);
+  const [banglaQrModalOpen, setBanglaQrModalOpen] = useState(false);
+  const [banglaQrSubmitted, setBanglaQrSubmitted] = useState(false);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -98,6 +82,12 @@ export function DonationCheckoutForm({
     }
     if (!Number.isFinite(numericAmount) || numericAmount <= 0) {
       setError('Please enter a valid donation amount in BDT.');
+      return;
+    }
+
+    if (paymentMethod === 'bangla_qr') {
+      setBanglaQrSubmitted(false);
+      setBanglaQrModalOpen(true);
       return;
     }
 
@@ -120,15 +110,10 @@ export function DonationCheckoutForm({
         paymentMethod,
       });
 
-      const { redirectUrl, qrPayload, transactionId } = res.data.data;
+      const { redirectUrl, transactionId } = res.data.data;
 
       if (redirectUrl) {
         window.location.href = redirectUrl;
-        return;
-      }
-
-      if (qrPayload) {
-        setQrState({ transactionId, qrPayload });
         return;
       }
 
@@ -140,31 +125,11 @@ export function DonationCheckoutForm({
     }
   };
 
-  if (qrState) {
-    return (
-      <Card className="mx-auto max-w-lg border-2 border-[#3399ff]/40 bg-white shadow-md">
-        <CardHeader className="text-center">
-          <QrCode className="mx-auto h-12 w-12 text-[#3399ff]" />
-          <CardTitle className="text-xl text-[#0F294A]">Bangla QR Payment</CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-4 text-center">
-          <p className="text-sm text-slate-600">
-            Scan or pay using your Bangla QR app for transaction{' '}
-            <strong className="text-[#0F294A]">{qrState.transactionId}</strong>.
-          </p>
-          <div className="rounded-lg border border-slate-200 bg-slate-50 p-4 font-mono text-xs break-all text-[#0F294A]">
-            {qrState.qrPayload}
-          </div>
-          <p className="text-xs text-slate-500">
-            Waiting for payment confirmation...
-          </p>
-        </CardContent>
-      </Card>
-    );
-  }
+  const numericAmount = Number(amount) || 0;
 
   return (
-    <Card className="mx-auto max-w-3xl border-slate-200 bg-white shadow-sm">
+    <>
+      <Card className="mx-auto max-w-3xl border-slate-200 bg-white shadow-sm">
       <CardHeader className="border-b border-slate-100 bg-[#f8fbff]">
         <CardTitle className="flex items-center gap-2 text-2xl font-extrabold text-[#0F294A]">
           <Heart className="h-6 w-6 text-[#3399ff] fill-current" />
@@ -331,5 +296,107 @@ export function DonationCheckoutForm({
         </form>
       </CardContent>
     </Card>
+
+      {/* Bangla QR Payment Modal */}
+      <Dialog
+        open={banglaQrModalOpen}
+        onOpenChange={(open) => {
+          setBanglaQrModalOpen(open);
+          if (!open) setBanglaQrSubmitted(false);
+        }}
+      >
+        <DialogContent className="max-w-md bg-white ">
+          {!banglaQrSubmitted ? (
+            <div className="space-y-5 text-center">
+              <DialogHeader className="text-center sm:text-center">
+                <DialogTitle className="flex items-center justify-center gap-2 text-xl font-extrabold text-[#0F294A]">
+                  <QrCode className="h-5 w-5 text-[#3399ff]" />
+                  {locale === 'bn' ? 'বাংলা কিউআর পেমেন্ট' : 'Bangla QR Payment'}
+                </DialogTitle>
+                <DialogDescription className="text-sm text-slate-600">
+                  {locale === 'bn'
+                    ? 'অনুগ্রহ করে নিচের বাংলা কিউআর কোড স্ক্যান করে আপনার অনুদান প্রদান করুন।'
+                    : 'Please scan the Bangla QR code below using your banking or MFS app.'}
+                </DialogDescription>
+              </DialogHeader>
+
+              <div className="rounded-xl border border-[#3399ff]/30 bg-[#f8fbff] px-4 py-3">
+                <div className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+                  {dict.donate.amount}
+                </div>
+                <div className="text-2xl font-extrabold text-[#3399ff]">
+                  {formatBdt(numericAmount)}
+                </div>
+              </div>
+
+              {/* Drop exported Premier Bank Bangla QR PNG at client/public/images/bangla-qr-hdfb.png */}
+              <div className="mx-auto w-80 overflow-hidden rounded-xl border border-slate-200 bg-white p-3 shadow-sm">
+                <img
+                  src="/images/bangla-qr-hdfb.png"
+                  alt="Bangla QR - HDFB FOUNDATION (Premier Bank)"
+                  className="mx-auto h-160 w-100 object-contain"
+                />
+              </div>
+
+              <div className="rounded-xl border border-slate-200 bg-slate-50 p-4 text-left text-xs space-y-1.5 text-[#0F294A]">
+                <div className="flex justify-between">
+                  <span className="text-slate-500">Merchant Name:</span>
+                  <span className="font-bold">HDFB FOUNDATION</span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-slate-500">Location:</span>
+                  <span className="font-semibold">MIRPUR, DHAKA</span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-slate-500">Merchant ID:</span>
+                  <span className="font-mono font-bold">SR102670</span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-slate-500">Bank:</span>
+                  <span className="font-semibold">Premier Bank</span>
+                </div>
+              </div>
+
+              <Button
+                type="button"
+                size="lg"
+                onClick={() => setBanglaQrSubmitted(true)}
+                className="w-full bg-[#3399ff] hover:bg-[#1a80e6] text-white font-bold"
+              >
+                {locale === 'bn' ? 'জমা দিন (Submit)' : 'Submit'}
+              </Button>
+            </div>
+          ) : (
+            <div className="space-y-4 py-4 text-center">
+              <CheckCircle2 className="mx-auto h-14 w-14 text-emerald-600" />
+              <DialogHeader className="text-center sm:text-center space-y-2">
+                <DialogTitle className="text-2xl font-extrabold text-[#0F294A]">
+                  {locale === 'bn' ? 'আন্তরিক ধন্যবাদ!' : 'Thank You!'}
+                </DialogTitle>
+                <DialogDescription className="text-sm leading-relaxed text-slate-600">
+                  {locale === 'bn'
+                    ? `Human Development Forum Bangladesh-এর পক্ষ থেকে আপনার ${formatBdt(
+                        numericAmount
+                      )} অনুদানের জন্য আন্তরিক কৃতজ্ঞতা ও ধন্যবাদ। আপনার সহায়তা বাংলাদেশের মানুষের কল্যাণে ব্যয় হবে।`
+                    : `Thank you from Human Development Forum Bangladesh for your generous contribution of ${formatBdt(
+                        numericAmount
+                      )}. Your support directly empowers communities across Bangladesh.`}
+                </DialogDescription>
+              </DialogHeader>
+              <Button
+                type="button"
+                onClick={() => {
+                  setBanglaQrModalOpen(false);
+                  setBanglaQrSubmitted(false);
+                }}
+                className="w-full bg-[#3399ff] hover:bg-[#1a80e6] text-white font-bold"
+              >
+                {dict.common.close}
+              </Button>
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
+    </>
   );
 }

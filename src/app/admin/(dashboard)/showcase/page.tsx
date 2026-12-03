@@ -14,6 +14,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { apiClient, extractApiErrorMessage, resolveMediaUrl } from '@/lib/api';
+import { showUploadToast } from '@/lib/toast';
 import { formatDateLocalized } from '@/lib/utils';
 import { GalleryPhoto, ImpactStat, MoU, Partner } from '@/types/api';
 
@@ -27,7 +28,6 @@ interface StagedPartner {
 export default function AdminShowcasePage() {
   const [stagedPartners, setStagedPartners] = useState<StagedPartner[]>([]);
   const [partnersSaving, setPartnersSaving] = useState(false);
-  const [partnersSuccess, setPartnersSuccess] = useState<string | null>(null);
 
   const [mous, setMous] = useState<MoU[]>([]);
   const [photos, setPhotos] = useState<GalleryPhoto[]>([]);
@@ -50,6 +50,7 @@ export default function AdminShowcasePage() {
     caption_bn: '',
     imageUrl: '',
     categoryTag: '',
+    categoryTag_bn: '',
   });
 
   const [statForm, setStatForm] = useState({
@@ -89,12 +90,11 @@ export default function AdminShowcasePage() {
   }, []);
 
   const activePartnerCount = stagedPartners.filter((p) => p.isActive).length;
-  const partnersBelowMin = activePartnerCount < 5;
+  const partnersBelowMin = activePartnerCount < 6;
 
   const handleSavePartners = async () => {
     if (partnersBelowMin) return;
     setPartnersSaving(true);
-    setPartnersSuccess(null);
     setError(null);
     try {
       await apiClient.put('/admin/partners/bulk', {
@@ -104,7 +104,7 @@ export default function AdminShowcasePage() {
           isActive: p.isActive,
         })),
       });
-      setPartnersSuccess('Our Trusted Partners section saved and published successfully.');
+      showUploadToast('Our Trusted Partners saved & published!');
       await loadAll();
     } catch (err) {
       setError(extractApiErrorMessage(err));
@@ -126,9 +126,12 @@ export default function AdminShowcasePage() {
     !mouForm.signedDate;
 
   const photoInvalid =
-    hasBlankBilingualFields([photoForm.caption_en, photoForm.caption_bn]) ||
-    !photoForm.imageUrl.trim() ||
-    !photoForm.categoryTag.trim();
+    hasBlankBilingualFields([
+      photoForm.caption_en,
+      photoForm.caption_bn,
+      photoForm.categoryTag,
+      photoForm.categoryTag_bn,
+    ]) || !photoForm.imageUrl.trim();
 
   const statInvalid =
     hasBlankBilingualFields([statForm.label_en, statForm.label_bn]) ||
@@ -141,7 +144,7 @@ export default function AdminShowcasePage() {
           Partners, MoUs, Gallery & Impact Stats
         </h1>
         <p className="text-sm text-slate-500">
-          Manage homepage marquee partner logos (minimum 5 images), MoU signings, lightbox gallery
+          Manage homepage marquee partner logos (minimum 6 images), MoU signings, lightbox gallery
           photos, and animated impact counters.
         </p>
       </div>
@@ -155,14 +158,14 @@ export default function AdminShowcasePage() {
       <Tabs defaultValue="partners">
         <TabsList className="flex flex-wrap h-auto gap-1">
           <TabsTrigger value="partners">
-            Partners ({activePartnerCount} / 5 min)
+            Partners ({activePartnerCount} / 6 min)
           </TabsTrigger>
           <TabsTrigger value="mous">MoUs ({mous.length})</TabsTrigger>
           <TabsTrigger value="gallery">Photo Gallery ({photos.length})</TabsTrigger>
           <TabsTrigger value="stats">Impact Counters ({stats.length})</TabsTrigger>
         </TabsList>
 
-        {/* Partners Tab (Logo/Image-Only, Minimum 5 Active Images) */}
+        {/* Partners Tab (Logo/Image-Only, Minimum 6 Active Images) */}
         <TabsContent value="partners" className="space-y-6">
           <Card className="border-slate-200">
             <CardHeader className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -171,7 +174,7 @@ export default function AdminShowcasePage() {
                   Our Trusted Partners (Image-Only Marquee)
                 </CardTitle>
                 <p className="text-xs text-slate-500 mt-1">
-                  Upload and crop partner logos (1:1). At least 5 partner images are required
+                  Upload and crop partner logos (1:1). At least 6 partner images are required
                   before saving.
                 </p>
               </div>
@@ -191,7 +194,7 @@ export default function AdminShowcasePage() {
                 <div className="flex items-center gap-2.5 rounded-lg border border-amber-200 bg-amber-50 p-3.5 text-sm font-semibold text-amber-800">
                   <AlertCircle className="h-5 w-5 shrink-0 text-amber-600" />
                   <span>
-                    {activePartnerCount} / 5 minimum images uploaded — please upload at least 5
+                    {activePartnerCount} / 6 minimum images uploaded — please upload at least 6
                     images
                   </span>
                 </div>
@@ -199,14 +202,8 @@ export default function AdminShowcasePage() {
                 <div className="flex items-center gap-2.5 rounded-lg border border-emerald-200 bg-emerald-50 p-3.5 text-sm font-semibold text-emerald-800">
                   <CheckCircle2 className="h-5 w-5 shrink-0 text-emerald-600" />
                   <span>
-                    {activePartnerCount} / 5 minimum images uploaded — ready to save and publish.
+                    {activePartnerCount} / 6 minimum images uploaded — ready to save and publish.
                   </span>
-                </div>
-              )}
-
-              {partnersSuccess && (
-                <div className="rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-xs font-medium text-emerald-800">
-                  {partnersSuccess}
                 </div>
               )}
 
@@ -217,7 +214,6 @@ export default function AdminShowcasePage() {
                 resetAfterUpload
                 onChange={(url) => {
                   if (!url) return;
-                  setPartnersSuccess(null);
                   setStagedPartners((prev) => [
                     ...prev,
                     {
@@ -230,7 +226,7 @@ export default function AdminShowcasePage() {
                 }}
               />
 
-              <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
+              <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-6">
                 {stagedPartners.map((p, idx) => (
                   <Card
                     key={p.tempId}
@@ -250,12 +246,11 @@ export default function AdminShowcasePage() {
                         size="icon"
                         variant="ghost"
                         className="h-7 w-7 text-red-500 hover:text-red-600"
-                        onClick={() => {
-                          setPartnersSuccess(null);
+                        onClick={() =>
                           setStagedPartners((prev) =>
                             prev.filter((item) => item.tempId !== p.tempId)
-                          );
-                        }}
+                          )
+                        }
                       >
                         <Trash2 className="h-4 w-4" />
                       </Button>
@@ -326,6 +321,7 @@ export default function AdminShowcasePage() {
                       imageUrl: '',
                       signedDate: new Date().toISOString().split('T')[0],
                     });
+                    showUploadToast('MoU record saved successfully!');
                     await loadAll();
                   } catch (err) {
                     setError(extractApiErrorMessage(err));
@@ -387,14 +383,13 @@ export default function AdminShowcasePage() {
                 onEnChange={(v) => setPhotoForm({ ...photoForm, caption_en: v })}
                 onBnChange={(v) => setPhotoForm({ ...photoForm, caption_bn: v })}
               />
-              <div className="max-w-xs space-y-1.5">
-                <Label>Category Tag *</Label>
-                <Input
-                  placeholder="e.g. Winter Relief"
-                  value={photoForm.categoryTag}
-                  onChange={(e) => setPhotoForm({ ...photoForm, categoryTag: e.target.value })}
-                />
-              </div>
+              <BilingualFieldPair
+                label="Category Tag"
+                enValue={photoForm.categoryTag}
+                bnValue={photoForm.categoryTag_bn}
+                onEnChange={(v) => setPhotoForm({ ...photoForm, categoryTag: v })}
+                onBnChange={(v) => setPhotoForm({ ...photoForm, categoryTag_bn: v })}
+              />
               <ImageCropUploadField
                 label="Gallery Photo (4:3)"
                 value={photoForm.imageUrl}
@@ -407,7 +402,14 @@ export default function AdminShowcasePage() {
                 onClick={async () => {
                   try {
                     await apiClient.post('/admin/gallery', photoForm);
-                    setPhotoForm({ caption_en: '', caption_bn: '', imageUrl: '', categoryTag: '' });
+                    setPhotoForm({
+                      caption_en: '',
+                      caption_bn: '',
+                      imageUrl: '',
+                      categoryTag: '',
+                      categoryTag_bn: '',
+                    });
+                    showUploadToast('Gallery photo added successfully!');
                     await loadAll();
                   } catch (err) {
                     setError(extractApiErrorMessage(err));
@@ -433,7 +435,14 @@ export default function AdminShowcasePage() {
                     <div className="truncate text-xs font-bold text-[#0F294A]">
                       {ph.caption_en}
                     </div>
-                    <Badge className="mt-1 text-[10px]">{ph.categoryTag}</Badge>
+                    <div className="mt-1 flex flex-wrap gap-1">
+                      <Badge className="text-[10px]">{ph.categoryTag}</Badge>
+                      {ph.categoryTag_bn && (
+                        <Badge variant="outline" className="text-[10px]">
+                          {ph.categoryTag_bn}
+                        </Badge>
+                      )}
+                    </div>
                   </div>
                   <Button
                     size="icon"
@@ -487,7 +496,6 @@ export default function AdminShowcasePage() {
                     <option value="award">Award</option>
                     <option value="globe">Globe</option>
                     <option value="sparkles">Sparkles</option>
-                    {/* <option value="location">Location</option> */}
                   </select>
                 </div>
                 <div className="space-y-1.5">
@@ -505,6 +513,7 @@ export default function AdminShowcasePage() {
                   try {
                     await apiClient.post('/admin/impact-stats', statForm);
                     setStatForm({ label_en: '', label_bn: '', value: '', icon: 'users', order: 0 });
+                    showUploadToast('Impact counter saved successfully!');
                     await loadAll();
                   } catch (err) {
                     setError(extractApiErrorMessage(err));
