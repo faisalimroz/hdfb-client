@@ -3,15 +3,29 @@ import { clearAdminSession, getAdminSession } from './adminSession';
 
 export const API_BASE_URL = (
   process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000'
-).replace(/\/+$/, '');
+)
+  .trim()
+  .replace(/\/+$/, '')
+  .replace(/\/api$/i, '');
 
 export function resolveMediaUrl(url: string | undefined | null): string {
   if (!url) return '';
-  if (url.startsWith('http://') || url.startsWith('https://') || url.startsWith('data:')) {
+  if (
+    url.startsWith('http://') ||
+    url.startsWith('https://') ||
+    url.startsWith('data:') ||
+    url.startsWith('blob:')
+  ) {
+    return url;
+  }
+  if (url.startsWith('/images/')) {
     return url;
   }
   if (url.startsWith('/uploads/')) {
-    return url; // Proxied via Next.js rewrite or served directly
+    return `${API_BASE_URL}${url}`;
+  }
+  if (url.startsWith('uploads/')) {
+    return `${API_BASE_URL}/${url}`;
   }
   if (url.startsWith('/')) {
     return `${API_BASE_URL}${url}`;

@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { buildLocaleMetadata, pickText, t } from '@/lib/i18n';
 import { extractYoutubeEmbedUrl, formatBdt } from '@/lib/utils';
 
@@ -41,5 +41,28 @@ describe('HDFB Next.js Client Utilities & Bilingual Logic', () => {
     expect(formatBdt(5000)).toBe('৳5,000');
     expect(t('en').nav.donate).toBe('Donate');
     expect(t('bn').nav.donate).toBe('দান করুন');
+  });
+
+  it('normalizes NEXT_PUBLIC_API_URL trailing /api and resolves /uploads directly to backend', async () => {
+    const prev = process.env.NEXT_PUBLIC_API_URL;
+    process.env.NEXT_PUBLIC_API_URL = 'https://hdfb-server.onrender.com/api/';
+    vi.resetModules();
+
+    const { API_BASE_URL, resolveMediaUrl } = await import('@/lib/api');
+
+    expect(API_BASE_URL).toBe('https://hdfb-server.onrender.com');
+    expect(resolveMediaUrl('/uploads/media/test.jpg')).toBe(
+      'https://hdfb-server.onrender.com/uploads/media/test.jpg'
+    );
+    expect(resolveMediaUrl('uploads/media/test.jpg')).toBe(
+      'https://hdfb-server.onrender.com/uploads/media/test.jpg'
+    );
+    expect(resolveMediaUrl('/images/bangla-qr-hdfb.png')).toBe('/images/bangla-qr-hdfb.png');
+    expect(resolveMediaUrl('https://cdn.example.com/pic.png')).toBe(
+      'https://cdn.example.com/pic.png'
+    );
+    expect(resolveMediaUrl('data:image/png;base64,abc')).toBe('data:image/png;base64,abc');
+
+    process.env.NEXT_PUBLIC_API_URL = prev;
   });
 });
