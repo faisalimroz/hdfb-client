@@ -13,7 +13,8 @@ import {
 } from 'lucide-react';
 import { Locale, pickText, t } from '@/lib/i18n';
 import { SiteFooter } from '@/types/api';
-
+import Image from 'next/image';
+import Logo from "@/assets/logo.jpg";
 interface FooterProps {
   locale: Locale;
   footer: SiteFooter | null;
@@ -57,17 +58,7 @@ export function Footer({ locale, footer }: FooterProps) {
           {/* Left Column: Organization Info + Left-Aligned Admin-Controlled Social Icons */}
           <div className="space-y-4">
             <div className="flex items-center gap-2.5">
-              <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-[#3399ff] text-white">
-                <svg viewBox="0 0 36 36" fill="none" className="h-6 w-6" aria-hidden="true">
-                  <circle cx="18" cy="10" r="4" fill="currentColor" />
-                  <path
-                    d="M10 26c0-4.4 3.6-8 8-8s8 3.6 8 8"
-                    stroke="currentColor"
-                    strokeWidth="2.8"
-                    strokeLinecap="round"
-                  />
-                </svg>
-              </div>
+         <Image src={Logo} alt="logo" width={60} height={60} className="" />
               <div>
                 <h3 className="text-base font-bold leading-snug text-white">{dict.orgName}</h3>
                 <span className="text-xs font-semibold text-[#3399ff]">{dict.orgShort}</span>

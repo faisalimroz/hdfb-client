@@ -100,9 +100,9 @@ export function HeroCarousel({ locale, slides }: HeroCarouselProps) {
             <span className="inline-block rounded-full bg-[#3399ff]/25 border border-[#3399ff]/50 px-3.5 py-1 text-xs font-semibold leading-normal tracking-wide text-white backdrop-blur-sm">
               {dict.orgName}
             </span>
-            <h1 className="text-2xl sm:text-4xl lg:text-5xl font-extrabold leading-[1.35] sm:leading-[1.3]">
-              {title}
-            </h1>
+           <h1 className="text-2xl sm:text-3xl lg:text-[42px] font-extrabold leading-[1.55] sm:leading-[1.5] lg:leading-[1.45] tracking-normal">
+  {title}
+</h1>
             <p className="text-sm sm:text-base lg:text-lg text-slate-100 leading-[1.7] sm:leading-[1.75] max-w-xl">
               {subtitle}
             </p>
