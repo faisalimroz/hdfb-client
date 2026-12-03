@@ -91,7 +91,7 @@ export function ImpactCounters({ locale, stats }: ImpactCountersProps) {
   if (!stats || stats.length === 0) return null;
 
   return (
-    <section className="bg-[#3399ff] py-10 md:py-12">
+    <section className="bg-[#3399ff] py-6 md:py-8">
       <div className="container mx-auto px-4">
         <div className="grid grid-cols-2 gap-y-8 gap-x-6 sm:grid-cols-3 lg:flex lg:flex-nowrap lg:items-center lg:justify-between lg:gap-6">
           {stats.map((stat) => (

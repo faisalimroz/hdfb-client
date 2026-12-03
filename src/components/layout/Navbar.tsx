@@ -63,17 +63,17 @@ export function Navbar({ locale, navbarCategories }: NavbarProps) {
           className="flex items-center gap-2.5 shrink-0 focus:outline-none"
         >
           <Image src={Logo} alt="logo" width={60} height={70} className="rounded-full" />
-         <div className="flex flex-col">
-  {/* Show full organization name on large screens */}
-  <span className="hidden sm:block text-sm sm:text-base font-bold leading-tight text-[#3399ff]">
-    {dict.orgName}
-  </span>
+          <div className="flex flex-col">
+            {/* Show full organization name on large screens */}
+            <span className="hidden sm:block text-sm sm:text-base font-bold leading-tight text-[#3399ff]">
+              {dict.orgName}
+            </span>
 
-  {/* Show short organization name on small screens */}
-  <span className="block sm:hidden text-sm font-bold tracking-wider text-[#3399ff] uppercase">
-    {dict.orgShort}
-  </span>
-</div>
+            {/* Show short organization name on small screens */}
+            <span className="block sm:hidden text-sm font-bold tracking-wider text-[#3399ff] uppercase">
+              {dict.orgShort}
+            </span>
+          </div>
         </Link>
 
         {/* Center Menu (Desktop) */}
@@ -194,7 +194,7 @@ export function Navbar({ locale, navbarCategories }: NavbarProps) {
                   : 'text-[#0F294A] hover:text-[#3399ff]'
               )}
             >
-              বাং
+            বাংলা
             </button>
           </div>
 
