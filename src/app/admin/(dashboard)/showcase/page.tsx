@@ -487,6 +487,7 @@ export default function AdminShowcasePage() {
                     <option value="award">Award</option>
                     <option value="globe">Globe</option>
                     <option value="sparkles">Sparkles</option>
+                    {/* <option value="location">Location</option> */}
                   </select>
                 </div>
                 <div className="space-y-1.5">

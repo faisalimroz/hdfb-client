@@ -99,8 +99,8 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
             H
           </div>
           <div>
-            <div className="text-sm font-bold leading-tight">HDFB Admin</div>
-            <div className="text-[11px] text-slate-300">CMS & Donations</div>
+            <div className="text-sm font-bold leading-tight">HDFB Admin Portal</div>
+            {/* <div className="text-[11px] text-slate-300">CMS & Donations</div> */}
           </div>
         </div>
 
