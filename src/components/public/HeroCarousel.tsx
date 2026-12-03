@@ -68,7 +68,7 @@ export function HeroCarousel({ locale, slides }: HeroCarouselProps) {
 
   return (
     <section className="relative w-full overflow-hidden bg-[#0F294A]">
-      <div className="relative h-[460px] sm:h-[520px] lg:h-[600px] w-full">
+      <div className="relative min-h-[480px] sm:min-h-[540px] lg:h-[600px] w-full py-12 lg:py-0">
         {/* Media Layer */}
         {activeSlide.mediaType === 'video' && activeSlide.mediaUrl ? (
           <video
@@ -92,18 +92,18 @@ export function HeroCarousel({ locale, slides }: HeroCarouselProps) {
         )}
 
         {/* Dark readability gradient */}
-        <div className="absolute inset-0 bg-gradient-to-r from-[#0F294A]/40 via-[#0F294A]/20 to-[#0F294A]/5" />
+        <div className="absolute inset-0 bg-gradient-to-r from-[#0F294A]/55 via-[#0F294A]/30 to-[#0F294A]/10" />
 
         {/* Content Overlay with #3399ff Donate CTA on every slide */}
-        <div className="relative z-10 container mx-auto flex h-full flex-col justify-center px-4">
-          <div className="max-w-2xl space-y-5 text-white">
-            <span className="inline-block rounded-full bg-[#3399ff]/25 border border-[#3399ff]/50 px-3.5 py-1 text-xs font-semibold tracking-wide text-white backdrop-blur-sm">
+        <div className="relative z-10 container mx-auto flex h-full min-h-[400px] sm:min-h-[460px] lg:min-h-0 flex-col justify-center px-5 sm:px-8 md:px-14">
+          <div className="max-w-2xl space-y-4 sm:space-y-5 text-white">
+            <span className="inline-block rounded-full bg-[#3399ff]/25 border border-[#3399ff]/50 px-3.5 py-1 text-xs font-semibold leading-normal tracking-wide text-white backdrop-blur-sm">
               {dict.orgName}
             </span>
-            <h1 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold leading-tight">
+            <h1 className="text-2xl sm:text-4xl lg:text-5xl font-extrabold leading-[1.35] sm:leading-[1.3]">
               {title}
             </h1>
-            <p className="text-base sm:text-lg text-slate-100 leading-relaxed max-w-xl">
+            <p className="text-sm sm:text-base lg:text-lg text-slate-100 leading-[1.7] sm:leading-[1.75] max-w-xl">
               {subtitle}
             </p>
             <div className="flex flex-wrap items-center gap-3 pt-2">
@@ -129,14 +129,14 @@ export function HeroCarousel({ locale, slides }: HeroCarouselProps) {
           </div>
         </div>
 
-        {/* Carousel Navigation Arrows & Indicators */}
+        {/* Carousel Navigation Arrows (hidden on small screens) & Indicators */}
         {effectiveSlides.length > 1 && (
           <>
             <button
               type="button"
               onClick={goPrev}
               aria-label="Previous slide"
-              className="absolute left-3 top-1/2 z-20 -translate-y-1/2 rounded-full bg-white/20 p-2.5 text-white backdrop-blur-sm transition hover:bg-[#3399ff]"
+              className="hidden md:flex items-center justify-center absolute left-3 top-1/2 z-20 -translate-y-1/2 rounded-full bg-white/20 p-2.5 text-white backdrop-blur-sm transition hover:bg-[#3399ff] cursor-pointer"
             >
               <ChevronLeft className="h-5 w-5" />
             </button>
@@ -144,20 +144,21 @@ export function HeroCarousel({ locale, slides }: HeroCarouselProps) {
               type="button"
               onClick={goNext}
               aria-label="Next slide"
-              className="absolute right-3 top-1/2 z-20 -translate-y-1/2 rounded-full bg-white/20 p-2.5 text-white backdrop-blur-sm transition hover:bg-[#3399ff]"
+              className="hidden md:flex items-center justify-center absolute right-3 top-1/2 z-20 -translate-y-1/2 rounded-full bg-white/20 p-2.5 text-white backdrop-blur-sm transition hover:bg-[#3399ff] cursor-pointer"
             >
               <ChevronRight className="h-5 w-5" />
             </button>
 
-            <div className="absolute bottom-5 left-1/2 z-20 flex -translate-x-1/2 gap-2">
+            <div className="absolute bottom-4 sm:bottom-5 left-1/2 z-20 flex -translate-x-1/2 gap-2">
               {effectiveSlides.map((slide, idx) => (
                 <button
                   key={slide._id}
                   type="button"
                   onClick={() => setCurrentIndex(idx)}
                   aria-label={`Slide ${idx + 1}`}
-                  className={`h-2.5 rounded-full transition-all ${idx === currentIndex ? 'w-8 bg-[#3399ff]' : 'w-2.5 bg-white/50 hover:bg-white'
-                    }`}
+                  className={`h-2.5 rounded-full transition-all cursor-pointer ${
+                    idx === currentIndex ? 'w-8 bg-[#3399ff]' : 'w-2.5 bg-white/50 hover:bg-white'
+                  }`}
                 />
               ))}
             </div>
