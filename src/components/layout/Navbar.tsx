@@ -14,7 +14,8 @@ import {
 import { Locale, pickText, t } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 import { Category } from '@/types/api';
-
+import Image from 'next/image';
+import Logo from "@/assets/logo.jpg";
 interface NavbarProps {
   locale: Locale;
   navbarCategories: Category[];
@@ -61,36 +62,18 @@ export function Navbar({ locale, navbarCategories }: NavbarProps) {
           href={`/${locale}`}
           className="flex items-center gap-2.5 shrink-0 focus:outline-none"
         >
-          <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-[#3399ff] text-white shadow-sm">
-            <svg
-              viewBox="0 0 36 36"
-              fill="none"
-              className="h-6 w-6"
-              aria-hidden="true"
-            >
-              <circle cx="18" cy="10" r="4" fill="currentColor" />
-              <path
-                d="M10 26c0-4.4 3.6-8 8-8s8 3.6 8 8"
-                stroke="currentColor"
-                strokeWidth="2.8"
-                strokeLinecap="round"
-              />
-              <path
-                d="M6 19c2.5-2 5-2 7 0M23 19c2-2 4.5-2 7 0"
-                stroke="currentColor"
-                strokeWidth="2.2"
-                strokeLinecap="round"
-              />
-            </svg>
-          </div>
-          <div className="flex flex-col">
-            <span className="text-sm sm:text-base font-bold leading-tight text-[#0F294A]">
-              {dict.orgName}
-            </span>
-            <span className="text-[11px] font-semibold tracking-wider text-[#3399ff] uppercase">
-              {dict.orgShort}
-            </span>
-          </div>
+          <Image src={Logo} alt="logo" width={60} height={70} className="rounded-full" />
+         <div className="flex flex-col">
+  {/* Show full organization name on large screens */}
+  <span className="hidden sm:block text-sm sm:text-base font-bold leading-tight text-[#3399ff]">
+    {dict.orgName}
+  </span>
+
+  {/* Show short organization name on small screens */}
+  <span className="block sm:hidden text-sm font-bold tracking-wider text-[#3399ff] uppercase">
+    {dict.orgShort}
+  </span>
+</div>
         </Link>
 
         {/* Center Menu (Desktop) */}

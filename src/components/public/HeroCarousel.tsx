@@ -20,20 +20,20 @@ export function HeroCarousel({ locale, slides }: HeroCarouselProps) {
     slides.length > 0
       ? slides
       : [
-          {
-            _id: 'default-hero',
-            title_en: 'Empowering Communities Across Bangladesh',
-            title_bn: 'বাংলাদেশজুড়ে মানবিক ও সামাজিক ক্ষমতায়ন',
-            subtitle_en:
-              'Join Human Development Forum Bangladesh in advancing education, climate resilience, healthcare, and emergency relief.',
-            subtitle_bn:
-              'শিক্ষা, জলবায়ু সহনশীলতা, স্বাস্থ্যসেবা এবং জরুরি মানবিক সহায়তায় আমাদের সাথে যুক্ত হোন।',
-            mediaType: 'image',
-            mediaUrl: '',
-            order: 0,
-            isActive: true,
-          },
-        ];
+        {
+          _id: 'default-hero',
+          title_en: 'Empowering Communities Across Bangladesh',
+          title_bn: 'বাংলাদেশজুড়ে মানবিক ও সামাজিক ক্ষমতায়ন',
+          subtitle_en:
+            'Join Human Development Forum Bangladesh in advancing education, climate resilience, healthcare, and emergency relief.',
+          subtitle_bn:
+            'শিক্ষা, জলবায়ু সহনশীলতা, স্বাস্থ্যসেবা এবং জরুরি মানবিক সহায়তায় আমাদের সাথে যুক্ত হোন।',
+          mediaType: 'image',
+          mediaUrl: '',
+          order: 0,
+          isActive: true,
+        },
+      ];
 
   const [currentIndex, setCurrentIndex] = useState(0);
 
@@ -92,7 +92,7 @@ export function HeroCarousel({ locale, slides }: HeroCarouselProps) {
         )}
 
         {/* Dark readability gradient */}
-        <div className="absolute inset-0 bg-gradient-to-r from-[#0F294A]/85 via-[#0F294A]/55 to-[#0F294A]/25" />
+        <div className="absolute inset-0 bg-gradient-to-r from-[#0F294A]/40 via-[#0F294A]/20 to-[#0F294A]/5" />
 
         {/* Content Overlay with #3399ff Donate CTA on every slide */}
         <div className="relative z-10 container mx-auto flex h-full flex-col justify-center px-4">
@@ -156,9 +156,8 @@ export function HeroCarousel({ locale, slides }: HeroCarouselProps) {
                   type="button"
                   onClick={() => setCurrentIndex(idx)}
                   aria-label={`Slide ${idx + 1}`}
-                  className={`h-2.5 rounded-full transition-all ${
-                    idx === currentIndex ? 'w-8 bg-[#3399ff]' : 'w-2.5 bg-white/50 hover:bg-white'
-                  }`}
+                  className={`h-2.5 rounded-full transition-all ${idx === currentIndex ? 'w-8 bg-[#3399ff]' : 'w-2.5 bg-white/50 hover:bg-white'
+                    }`}
                 />
               ))}
             </div>
