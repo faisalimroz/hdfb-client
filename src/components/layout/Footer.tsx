@@ -196,7 +196,7 @@ export function Footer({ locale, footer }: FooterProps) {
         </div>
       </div>
 
-      <div className="border-t border-white/10 bg-[#091b33]">
+      <div className="border-t border-white/10 bg-[#0F294A]">
         <div className="container mx-auto px-4 py-4 text-center text-xs text-slate-400">
           {copyrightText}
         </div>

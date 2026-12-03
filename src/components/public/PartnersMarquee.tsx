@@ -34,11 +34,11 @@ export function PartnersMarquee({ locale, partners }: PartnersMarqueeProps) {
 
       {/* Smooth infinite left-to-right marquee (logo/image-only) */}
       <div className="relative w-full overflow-hidden">
-        <div className="marquee-track flex w-max animate-marquee items-center gap-6 px-4">
+        <div className="marquee-track flex w-max animate-marquee items-center gap-16 px-4">
           {duplicated.map((partner, idx) => (
             <div
               key={`${partner._id}-${idx}`}
-              className="flex h-28 w-48 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-white p-4 shadow-sm transition hover:border-[#3399ff]"
+              className="flex h-24 w-52 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-white p-4 shadow-sm transition hover:border-[#3399ff]"
             >
               <img
                 src={resolveMediaUrl(partner.logoUrl)}

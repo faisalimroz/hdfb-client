@@ -12,19 +12,20 @@ interface ImpactCountersProps {
 
 function renderStatIcon(iconName: string) {
   const key = iconName.toLowerCase();
+  const iconClass = 'h-7 w-7 stroke-[1.6] text-white/95';
   if (key.includes('user') || key.includes('donor') || key.includes('people')) {
-    return <Users className="h-6 w-6 text-[#3399ff]" />;
+    return <Users className={iconClass} />;
   }
   if (key.includes('partner') || key.includes('hand')) {
-    return <HeartHandshake className="h-6 w-6 text-[#3399ff]" />;
+    return <HeartHandshake className={iconClass} />;
   }
   if (key.includes('award') || key.includes('trophy')) {
-    return <Award className="h-6 w-6 text-[#3399ff]" />;
+    return <Award className={iconClass} />;
   }
   if (key.includes('globe') || key.includes('world')) {
-    return <Globe className="h-6 w-6 text-[#3399ff]" />;
+    return <Globe className={iconClass} />;
   }
-  return <Sparkles className="h-6 w-6 text-[#3399ff]" />;
+  return <Sparkles className={iconClass} />;
 }
 
 function AnimatedStatValue({ rawValue }: { rawValue: string }) {
@@ -70,12 +71,15 @@ function AnimatedStatValue({ rawValue }: { rawValue: string }) {
     return () => cancelAnimationFrame(frameId);
   }, [started, targetNum]);
 
+  const valueClass =
+    'mt-2.5 text-2xl font-extrabold tracking-tight text-white sm:text-3xl [&_span]:text-white';
+
   if (!match) {
-    return <div className="text-3xl sm:text-4xl font-extrabold text-[#0F294A]">{rawValue}</div>;
+    return <div className={valueClass}>{rawValue}</div>;
   }
 
   return (
-    <div ref={ref} className="text-3xl sm:text-4xl font-extrabold text-[#0F294A]">
+    <div ref={ref} className={valueClass}>
       {prefix}
       {(started ? displayNum : targetNum).toLocaleString('en-US')}
       {suffix}
@@ -87,19 +91,14 @@ export function ImpactCounters({ locale, stats }: ImpactCountersProps) {
   if (!stats || stats.length === 0) return null;
 
   return (
-    <section className="border-b border-slate-100 bg-white ">
+    <section className="bg-[#3399ff] py-10 md:py-12">
       <div className="container mx-auto px-4">
-        <div className="grid grid-cols-2 gap-6 md:grid-cols-4">
+        <div className="grid grid-cols-2 gap-y-8 gap-x-6 sm:grid-cols-3 lg:flex lg:flex-nowrap lg:items-center lg:justify-between lg:gap-6">
           {stats.map((stat) => (
-            <div
-              key={stat._id}
-              className="flex flex-col items-center rounded-xl border border-slate-100 bg-[#f8fbff] p-6 text-center shadow-sm transition hover:border-[#3399ff]/40"
-            >
-              <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-white shadow-sm">
-                {renderStatIcon(stat.icon)}
-              </div>
+            <div key={stat._id} className="flex flex-col items-center text-center">
+              {renderStatIcon(stat.icon)}
               <AnimatedStatValue rawValue={stat.value} />
-              <p className="mt-1.5 text-sm font-semibold text-slate-600">
+              <p className="mt-1.5 text-center text-[10px] sm:text-[11px] font-semibold uppercase tracking-widest text-white/90">
                 {pickText(stat as unknown as Record<string, unknown>, 'label', locale)}
               </p>
             </div>
