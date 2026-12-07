@@ -14,6 +14,7 @@ import {
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { apiClient, extractApiErrorMessage } from '@/lib/api';
+import { showErrorToast, showSuccessToast } from '@/lib/toast';
 import { formatDateLocalized } from '@/lib/utils';
 import { AdminUser } from '@/types/api';
 
@@ -64,10 +65,13 @@ export default function AdminUsersPage() {
         role: 'superadmin',
       });
       setSuccess(`Superadmin account created for ${form.email}`);
+      showSuccessToast(`Superadmin account created for ${form.email}`);
       setForm({ name: '', email: '', password: '' });
       await load();
     } catch (err) {
-      setError(extractApiErrorMessage(err));
+      const msg = extractApiErrorMessage(err);
+      setError(msg);
+      showErrorToast(msg);
     } finally {
       setCreating(false);
     }
@@ -81,9 +85,12 @@ export default function AdminUsersPage() {
     try {
       await apiClient.patch('/admin/users/change-password', ownPw);
       setOwnPwSuccess('Your password has been updated successfully.');
+      showSuccessToast('Your password has been updated successfully.');
       setOwnPw({ currentPassword: '', newPassword: '' });
     } catch (err) {
-      setOwnPwError(extractApiErrorMessage(err));
+      const msg = extractApiErrorMessage(err);
+      setOwnPwError(msg);
+      showErrorToast(msg);
     } finally {
       setOwnPwLoading(false);
     }
@@ -102,10 +109,13 @@ export default function AdminUsersPage() {
         newPassword: targetNewPassword,
       });
       setSuccess(`Password updated for ${pwTarget.email}`);
+      showSuccessToast(`Password updated for ${pwTarget.email}`);
       setPwTarget(null);
       setTargetNewPassword('');
     } catch (err) {
-      setTargetPwError(extractApiErrorMessage(err));
+      const msg = extractApiErrorMessage(err);
+      setTargetPwError(msg);
+      showErrorToast(msg);
     } finally {
       setTargetPwLoading(false);
     }

@@ -6,6 +6,7 @@ import {
   BilingualFieldPair,
   hasBlankBilingualFields,
 } from '@/components/admin/BilingualFieldPair';
+import { ConfirmDeleteDialog } from '@/components/admin/ConfirmDeleteDialog';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
@@ -19,6 +20,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import { apiClient, extractApiErrorMessage } from '@/lib/api';
+import { showErrorToast, showSuccessToast } from '@/lib/toast';
 import { Category } from '@/types/api';
 
 const EMPTY_FORM = {
@@ -39,6 +41,8 @@ export default function AdminCategoriesPage() {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [form, setForm] = useState(EMPTY_FORM);
   const [saving, setSaving] = useState(false);
+  const [deleteTargetId, setDeleteTargetId] = useState<string | null>(null);
+  const [deleting, setDeleting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const load = async () => {
@@ -103,25 +107,34 @@ export default function AdminCategoriesPage() {
 
       if (editingId) {
         await apiClient.put(`/admin/categories/${editingId}`, payload);
+        showSuccessToast('Category updated successfully!');
       } else {
         await apiClient.post('/admin/categories', payload);
+        showSuccessToast('Category created successfully!');
       }
       setModalOpen(false);
       await load();
     } catch (err) {
-      setError(extractApiErrorMessage(err));
+      const msg = extractApiErrorMessage(err);
+      setError(msg);
+      showErrorToast(msg);
     } finally {
       setSaving(false);
     }
   };
 
-  const handleDelete = async (id: string) => {
-    if (!window.confirm('Delete this category?')) return;
+  const handleDelete = async () => {
+    if (!deleteTargetId) return;
+    setDeleting(true);
     try {
-      await apiClient.delete(`/admin/categories/${id}`);
+      await apiClient.delete(`/admin/categories/${deleteTargetId}`);
+      showSuccessToast('Category deleted successfully!');
+      setDeleteTargetId(null);
       await load();
     } catch (err) {
-      alert(extractApiErrorMessage(err));
+      showErrorToast(extractApiErrorMessage(err));
+    } finally {
+      setDeleting(false);
     }
   };
 
@@ -191,7 +204,7 @@ export default function AdminCategoriesPage() {
                         size="sm"
                         variant="outline"
                         className="text-red-600"
-                        onClick={() => handleDelete(cat._id)}
+                        onClick={() => setDeleteTargetId(cat._id)}
                       >
                         <Trash2 className="h-3.5 w-3.5" />
                       </Button>
@@ -282,6 +295,15 @@ export default function AdminCategoriesPage() {
           </form>
         </DialogContent>
       </Dialog>
+
+      <ConfirmDeleteDialog
+        open={Boolean(deleteTargetId)}
+        onOpenChange={(open) => !open && setDeleteTargetId(null)}
+        title="Delete Category"
+        description="Are you sure you want to delete this category?"
+        loading={deleting}
+        onConfirm={handleDelete}
+      />
     </div>
   );
 }

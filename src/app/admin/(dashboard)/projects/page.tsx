@@ -6,6 +6,7 @@ import {
   BilingualFieldPair,
   hasBlankBilingualFields,
 } from '@/components/admin/BilingualFieldPair';
+import { ConfirmDeleteDialog } from '@/components/admin/ConfirmDeleteDialog';
 import { ImageCropUploadField } from '@/components/admin/ImageCropUploadField';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -20,6 +21,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import { apiClient, extractApiErrorMessage } from '@/lib/api';
+import { showErrorToast, showSuccessToast } from '@/lib/toast';
 import { Category, ExpenseCategory, ProjectInitiative } from '@/types/api';
 
 const EMPTY_FORM = {
@@ -46,6 +48,8 @@ export default function AdminProjectsPage() {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [form, setForm] = useState(EMPTY_FORM);
   const [saving, setSaving] = useState(false);
+  const [deleteTargetId, setDeleteTargetId] = useState<string | null>(null);
+  const [deleting, setDeleting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const load = async () => {
@@ -128,22 +132,35 @@ export default function AdminProjectsPage() {
 
       if (editingId) {
         await apiClient.put(`/admin/projects/${editingId}`, payload);
+        showSuccessToast('Initiative updated successfully!');
       } else {
         await apiClient.post('/admin/projects', payload);
+        showSuccessToast('Initiative created successfully!');
       }
       setModalOpen(false);
       await load();
     } catch (err) {
-      setError(extractApiErrorMessage(err));
+      const msg = extractApiErrorMessage(err);
+      setError(msg);
+      showErrorToast(msg);
     } finally {
       setSaving(false);
     }
   };
 
-  const handleDelete = async (id: string) => {
-    if (!window.confirm('Delete this project/initiative?')) return;
-    await apiClient.delete(`/admin/projects/${id}`);
-    await load();
+  const handleDelete = async () => {
+    if (!deleteTargetId) return;
+    setDeleting(true);
+    try {
+      await apiClient.delete(`/admin/projects/${deleteTargetId}`);
+      showSuccessToast('Initiative deleted successfully!');
+      setDeleteTargetId(null);
+      await load();
+    } catch (err) {
+      showErrorToast(extractApiErrorMessage(err));
+    } finally {
+      setDeleting(false);
+    }
   };
 
   return (
@@ -214,7 +231,7 @@ export default function AdminProjectsPage() {
                           size="sm"
                           variant="outline"
                           className="text-red-600"
-                          onClick={() => handleDelete(p._id)}
+                          onClick={() => setDeleteTargetId(p._id)}
                         >
                           <Trash2 className="h-3.5 w-3.5" />
                         </Button>
@@ -404,6 +421,15 @@ export default function AdminProjectsPage() {
           </form>
         </DialogContent>
       </Dialog>
+
+      <ConfirmDeleteDialog
+        open={Boolean(deleteTargetId)}
+        onOpenChange={(open) => !open && setDeleteTargetId(null)}
+        title="Delete Initiative"
+        description="Are you sure you want to delete this project/initiative?"
+        loading={deleting}
+        onConfirm={handleDelete}
+      />
     </div>
   );
 }

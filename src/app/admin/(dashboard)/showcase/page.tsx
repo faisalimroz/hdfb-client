@@ -1,20 +1,27 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
-import { AlertCircle, CheckCircle2, Plus, Save, Trash2 } from 'lucide-react';
+import { AlertCircle, CheckCircle2, Pencil, Plus, Save, Trash2 } from 'lucide-react';
 import {
   BilingualFieldPair,
   hasBlankBilingualFields,
 } from '@/components/admin/BilingualFieldPair';
+import { ConfirmDeleteDialog } from '@/components/admin/ConfirmDeleteDialog';
 import { ImageCropUploadField } from '@/components/admin/ImageCropUploadField';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { apiClient, extractApiErrorMessage, resolveMediaUrl } from '@/lib/api';
-import { showUploadToast } from '@/lib/toast';
+import { showErrorToast, showSuccessToast } from '@/lib/toast';
 import { formatDateLocalized } from '@/lib/utils';
 import { GalleryPhoto, ImpactStat, MoU, Partner } from '@/types/api';
 
@@ -25,6 +32,25 @@ interface StagedPartner {
   isActive: boolean;
 }
 
+const EMPTY_MOU_FORM = {
+  title_en: '',
+  title_bn: '',
+  partnerName_en: '',
+  partnerName_bn: '',
+  description_en: '',
+  description_bn: '',
+  imageUrl: '',
+  signedDate: new Date().toISOString().split('T')[0],
+};
+
+const EMPTY_PHOTO_FORM = {
+  caption_en: '',
+  caption_bn: '',
+  imageUrl: '',
+  categoryTag: '',
+  categoryTag_bn: '',
+};
+
 export default function AdminShowcasePage() {
   const [stagedPartners, setStagedPartners] = useState<StagedPartner[]>([]);
   const [partnersSaving, setPartnersSaving] = useState(false);
@@ -34,24 +60,15 @@ export default function AdminShowcasePage() {
   const [stats, setStats] = useState<ImpactStat[]>([]);
   const [error, setError] = useState<string | null>(null);
 
-  const [mouForm, setMouForm] = useState({
-    title_en: '',
-    title_bn: '',
-    partnerName_en: '',
-    partnerName_bn: '',
-    description_en: '',
-    description_bn: '',
-    imageUrl: '',
-    signedDate: new Date().toISOString().split('T')[0],
-  });
+  const [mouForm, setMouForm] = useState(EMPTY_MOU_FORM);
+  const [editingMouId, setEditingMouId] = useState<string | null>(null);
+  const [mouEditForm, setMouEditForm] = useState(EMPTY_MOU_FORM);
+  const [mouEditSaving, setMouEditSaving] = useState(false);
 
-  const [photoForm, setPhotoForm] = useState({
-    caption_en: '',
-    caption_bn: '',
-    imageUrl: '',
-    categoryTag: '',
-    categoryTag_bn: '',
-  });
+  const [photoForm, setPhotoForm] = useState(EMPTY_PHOTO_FORM);
+  const [editingPhotoId, setEditingPhotoId] = useState<string | null>(null);
+  const [photoEditForm, setPhotoEditForm] = useState(EMPTY_PHOTO_FORM);
+  const [photoEditSaving, setPhotoEditSaving] = useState(false);
 
   const [statForm, setStatForm] = useState({
     label_en: '',
@@ -60,6 +77,13 @@ export default function AdminShowcasePage() {
     icon: 'users',
     order: 0,
   });
+
+  const [deleteTarget, setDeleteTarget] = useState<{
+    type: 'mou' | 'gallery' | 'stat';
+    id: string;
+    title: string;
+  } | null>(null);
+  const [deletingTarget, setDeletingTarget] = useState(false);
 
   const loadAll = async () => {
     try {
@@ -81,7 +105,9 @@ export default function AdminShowcasePage() {
       setPhotos(gRes.data.data);
       setStats(sRes.data.data);
     } catch (err) {
-      setError(extractApiErrorMessage(err));
+      const msg = extractApiErrorMessage(err);
+      setError(msg);
+      showErrorToast(msg);
     }
   };
 
@@ -104,38 +130,102 @@ export default function AdminShowcasePage() {
           isActive: p.isActive,
         })),
       });
-      showUploadToast('Our Trusted Partners saved & published!');
+      showSuccessToast('Our Trusted Partners saved & published!');
       await loadAll();
     } catch (err) {
-      setError(extractApiErrorMessage(err));
+      const msg = extractApiErrorMessage(err);
+      setError(msg);
+      showErrorToast(msg);
     } finally {
       setPartnersSaving(false);
     }
   };
 
-  const mouInvalid =
+  const isMouInvalid = (form: typeof EMPTY_MOU_FORM) =>
     hasBlankBilingualFields([
-      mouForm.title_en,
-      mouForm.title_bn,
-      mouForm.partnerName_en,
-      mouForm.partnerName_bn,
-      mouForm.description_en,
-      mouForm.description_bn,
+      form.title_en,
+      form.title_bn,
+      form.partnerName_en,
+      form.partnerName_bn,
+      form.description_en,
+      form.description_bn,
     ]) ||
-    !mouForm.imageUrl.trim() ||
-    !mouForm.signedDate;
+    !form.imageUrl.trim() ||
+    !form.signedDate;
 
-  const photoInvalid =
+  const isPhotoInvalid = (form: typeof EMPTY_PHOTO_FORM) =>
     hasBlankBilingualFields([
-      photoForm.caption_en,
-      photoForm.caption_bn,
-      photoForm.categoryTag,
-      photoForm.categoryTag_bn,
-    ]) || !photoForm.imageUrl.trim();
+      form.caption_en,
+      form.caption_bn,
+      form.categoryTag,
+      form.categoryTag_bn,
+    ]) || !form.imageUrl.trim();
+
+  const mouInvalid = isMouInvalid(mouForm);
+  const mouEditInvalid = isMouInvalid(mouEditForm);
+  const photoInvalid = isPhotoInvalid(photoForm);
+  const photoEditInvalid = isPhotoInvalid(photoEditForm);
 
   const statInvalid =
     hasBlankBilingualFields([statForm.label_en, statForm.label_bn]) ||
     !statForm.value.trim();
+
+  const openEditMou = (m: MoU) => {
+    setEditingMouId(m._id);
+    setMouEditForm({
+      title_en: m.title_en,
+      title_bn: m.title_bn,
+      partnerName_en: m.partnerName_en,
+      partnerName_bn: m.partnerName_bn,
+      description_en: m.description_en,
+      description_bn: m.description_bn,
+      imageUrl: m.imageUrl,
+      signedDate: m.signedDate ? String(m.signedDate).split('T')[0] : '',
+    });
+  };
+
+  const handleUpdateMou = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editingMouId || mouEditInvalid) return;
+    setMouEditSaving(true);
+    try {
+      await apiClient.put(`/admin/mous/${editingMouId}`, mouEditForm);
+      showSuccessToast('MoU updated successfully!');
+      setEditingMouId(null);
+      await loadAll();
+    } catch (err) {
+      showErrorToast(extractApiErrorMessage(err));
+    } finally {
+      setMouEditSaving(false);
+    }
+  };
+
+  const openEditPhoto = (ph: GalleryPhoto) => {
+    setEditingPhotoId(ph._id);
+    setPhotoEditForm({
+      caption_en: ph.caption_en,
+      caption_bn: ph.caption_bn,
+      imageUrl: ph.imageUrl,
+      categoryTag: ph.categoryTag,
+      categoryTag_bn: ph.categoryTag_bn ?? '',
+    });
+  };
+
+  const handleUpdatePhoto = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editingPhotoId || photoEditInvalid) return;
+    setPhotoEditSaving(true);
+    try {
+      await apiClient.put(`/admin/gallery/${editingPhotoId}`, photoEditForm);
+      showSuccessToast('Gallery photo updated successfully!');
+      setEditingPhotoId(null);
+      await loadAll();
+    } catch (err) {
+      showErrorToast(extractApiErrorMessage(err));
+    } finally {
+      setPhotoEditSaving(false);
+    }
+  };
 
   return (
     <div className="space-y-6">
@@ -312,19 +402,15 @@ export default function AdminShowcasePage() {
                   try {
                     await apiClient.post('/admin/mous', mouForm);
                     setMouForm({
-                      title_en: '',
-                      title_bn: '',
-                      partnerName_en: '',
-                      partnerName_bn: '',
-                      description_en: '',
-                      description_bn: '',
-                      imageUrl: '',
+                      ...EMPTY_MOU_FORM,
                       signedDate: new Date().toISOString().split('T')[0],
                     });
-                    showUploadToast('MoU record saved successfully!');
+                    showSuccessToast('MoU record saved successfully!');
                     await loadAll();
                   } catch (err) {
-                    setError(extractApiErrorMessage(err));
+                    const msg = extractApiErrorMessage(err);
+                    setError(msg);
+                    showErrorToast(msg);
                   }
                 }}
                 className="bg-[#3399ff] hover:bg-[#1a80e6] text-white"
@@ -344,24 +430,38 @@ export default function AdminShowcasePage() {
                 />
                 <div className="p-4 space-y-1">
                   <div className="flex items-start justify-between gap-2">
-                    <div>
+                    <div className="min-w-0">
                       <div className="text-xs font-bold text-[#3399ff]">{m.partnerName_en}</div>
                       <div className="font-bold text-sm text-[#0F294A]">{m.title_en}</div>
                       <div className="text-xs text-slate-500">
                         {formatDateLocalized(m.signedDate, 'en')}
                       </div>
                     </div>
-                    <Button
-                      size="icon"
-                      variant="ghost"
-                      className="text-red-500"
-                      onClick={async () => {
-                        await apiClient.delete(`/admin/mous/${m._id}`);
-                        await loadAll();
-                      }}
-                    >
-                      <Trash2 className="h-4 w-4" />
-                    </Button>
+                    <div className="flex items-center gap-1 shrink-0">
+                      <Button
+                        size="icon"
+                        variant="ghost"
+                        title="Edit MoU"
+                        onClick={() => openEditMou(m)}
+                      >
+                        <Pencil className="h-4 w-4 text-[#0F294A]" />
+                      </Button>
+                      <Button
+                        size="icon"
+                        variant="ghost"
+                        title="Delete MoU"
+                        className="text-red-500"
+                        onClick={() =>
+                          setDeleteTarget({
+                            type: 'mou',
+                            id: m._id,
+                            title: 'Delete MoU Record',
+                          })
+                        }
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </Button>
+                    </div>
                   </div>
                 </div>
               </Card>
@@ -402,17 +502,13 @@ export default function AdminShowcasePage() {
                 onClick={async () => {
                   try {
                     await apiClient.post('/admin/gallery', photoForm);
-                    setPhotoForm({
-                      caption_en: '',
-                      caption_bn: '',
-                      imageUrl: '',
-                      categoryTag: '',
-                      categoryTag_bn: '',
-                    });
-                    showUploadToast('Gallery photo added successfully!');
+                    setPhotoForm(EMPTY_PHOTO_FORM);
+                    showSuccessToast('Gallery photo added successfully!');
                     await loadAll();
                   } catch (err) {
-                    setError(extractApiErrorMessage(err));
+                    const msg = extractApiErrorMessage(err);
+                    setError(msg);
+                    showErrorToast(msg);
                   }
                 }}
                 className="bg-[#3399ff] hover:bg-[#1a80e6] text-white"
@@ -444,17 +540,31 @@ export default function AdminShowcasePage() {
                       )}
                     </div>
                   </div>
-                  <Button
-                    size="icon"
-                    variant="ghost"
-                    className="text-red-500 shrink-0"
-                    onClick={async () => {
-                      await apiClient.delete(`/admin/gallery/${ph._id}`);
-                      await loadAll();
-                    }}
-                  >
-                    <Trash2 className="h-4 w-4" />
-                  </Button>
+                  <div className="flex items-center gap-0.5 shrink-0">
+                    <Button
+                      size="icon"
+                      variant="ghost"
+                      title="Edit Gallery Photo"
+                      onClick={() => openEditPhoto(ph)}
+                    >
+                      <Pencil className="h-4 w-4 text-[#0F294A]" />
+                    </Button>
+                    <Button
+                      size="icon"
+                      variant="ghost"
+                      title="Delete Gallery Photo"
+                      className="text-red-500"
+                      onClick={() =>
+                        setDeleteTarget({
+                          type: 'gallery',
+                          id: ph._id,
+                          title: 'Delete Gallery Photo',
+                        })
+                      }
+                    >
+                      <Trash2 className="h-4 w-4" />
+                    </Button>
+                  </div>
                 </div>
               </Card>
             ))}
@@ -513,10 +623,12 @@ export default function AdminShowcasePage() {
                   try {
                     await apiClient.post('/admin/impact-stats', statForm);
                     setStatForm({ label_en: '', label_bn: '', value: '', icon: 'users', order: 0 });
-                    showUploadToast('Impact counter saved successfully!');
+                    showSuccessToast('Impact counter saved successfully!');
                     await loadAll();
                   } catch (err) {
-                    setError(extractApiErrorMessage(err));
+                    const msg = extractApiErrorMessage(err);
+                    setError(msg);
+                    showErrorToast(msg);
                   }
                 }}
                 className="bg-[#3399ff] hover:bg-[#1a80e6] text-white"
@@ -538,10 +650,13 @@ export default function AdminShowcasePage() {
                   size="icon"
                   variant="ghost"
                   className="text-red-500"
-                  onClick={async () => {
-                    await apiClient.delete(`/admin/impact-stats/${st._id}`);
-                    await loadAll();
-                  }}
+                  onClick={() =>
+                    setDeleteTarget({
+                      type: 'stat',
+                      id: st._id,
+                      title: 'Delete Impact Counter',
+                    })
+                  }
                 >
                   <Trash2 className="h-4 w-4" />
                 </Button>
@@ -550,6 +665,142 @@ export default function AdminShowcasePage() {
           </div>
         </TabsContent>
       </Tabs>
+
+      {/* Edit MoU Dialog */}
+      <Dialog open={Boolean(editingMouId)} onOpenChange={(open) => !open && setEditingMouId(null)}>
+        <DialogContent className="max-w-3xl bg-white">
+          <DialogHeader>
+            <DialogTitle>Edit MoU Record</DialogTitle>
+          </DialogHeader>
+          <form onSubmit={handleUpdateMou} className="space-y-4">
+            <BilingualFieldPair
+              label="MoU Title"
+              enValue={mouEditForm.title_en}
+              bnValue={mouEditForm.title_bn}
+              onEnChange={(v) => setMouEditForm({ ...mouEditForm, title_en: v })}
+              onBnChange={(v) => setMouEditForm({ ...mouEditForm, title_bn: v })}
+            />
+            <BilingualFieldPair
+              label="Partner Name"
+              enValue={mouEditForm.partnerName_en}
+              bnValue={mouEditForm.partnerName_bn}
+              onEnChange={(v) => setMouEditForm({ ...mouEditForm, partnerName_en: v })}
+              onBnChange={(v) => setMouEditForm({ ...mouEditForm, partnerName_bn: v })}
+            />
+            <BilingualFieldPair
+              label="Description"
+              enValue={mouEditForm.description_en}
+              bnValue={mouEditForm.description_bn}
+              onEnChange={(v) => setMouEditForm({ ...mouEditForm, description_en: v })}
+              onBnChange={(v) => setMouEditForm({ ...mouEditForm, description_bn: v })}
+              multiline
+            />
+            <div className="max-w-xs space-y-1.5">
+              <Label>Signed Date *</Label>
+              <Input
+                type="date"
+                value={mouEditForm.signedDate}
+                onChange={(e) => setMouEditForm({ ...mouEditForm, signedDate: e.target.value })}
+              />
+            </div>
+            <ImageCropUploadField
+              label="MoU Signing Photo (4:3)"
+              value={mouEditForm.imageUrl}
+              onChange={(url) => setMouEditForm({ ...mouEditForm, imageUrl: url })}
+              aspect={4 / 3}
+              required
+            />
+            <div className="flex justify-end gap-2 pt-2">
+              <Button type="button" variant="outline" onClick={() => setEditingMouId(null)}>
+                Cancel
+              </Button>
+              <Button
+                type="submit"
+                disabled={mouEditSaving || mouEditInvalid}
+                className="bg-[#3399ff] hover:bg-[#1a80e6] text-white"
+              >
+                {mouEditSaving ? 'Saving...' : 'Save Changes'}
+              </Button>
+            </div>
+          </form>
+        </DialogContent>
+      </Dialog>
+
+      {/* Edit Gallery Photo Dialog */}
+      <Dialog
+        open={Boolean(editingPhotoId)}
+        onOpenChange={(open) => !open && setEditingPhotoId(null)}
+      >
+        <DialogContent className="max-w-3xl bg-white">
+          <DialogHeader>
+            <DialogTitle>Edit Gallery Photo</DialogTitle>
+          </DialogHeader>
+          <form onSubmit={handleUpdatePhoto} className="space-y-4">
+            <BilingualFieldPair
+              label="Caption"
+              enValue={photoEditForm.caption_en}
+              bnValue={photoEditForm.caption_bn}
+              onEnChange={(v) => setPhotoEditForm({ ...photoEditForm, caption_en: v })}
+              onBnChange={(v) => setPhotoEditForm({ ...photoEditForm, caption_bn: v })}
+            />
+            <BilingualFieldPair
+              label="Category Tag"
+              enValue={photoEditForm.categoryTag}
+              bnValue={photoEditForm.categoryTag_bn}
+              onEnChange={(v) => setPhotoEditForm({ ...photoEditForm, categoryTag: v })}
+              onBnChange={(v) => setPhotoEditForm({ ...photoEditForm, categoryTag_bn: v })}
+            />
+            <ImageCropUploadField
+              label="Gallery Photo (4:3)"
+              value={photoEditForm.imageUrl}
+              onChange={(url) => setPhotoEditForm({ ...photoEditForm, imageUrl: url })}
+              aspect={4 / 3}
+              required
+            />
+            <div className="flex justify-end gap-2 pt-2">
+              <Button type="button" variant="outline" onClick={() => setEditingPhotoId(null)}>
+                Cancel
+              </Button>
+              <Button
+                type="submit"
+                disabled={photoEditSaving || photoEditInvalid}
+                className="bg-[#3399ff] hover:bg-[#1a80e6] text-white"
+              >
+                {photoEditSaving ? 'Saving...' : 'Save Changes'}
+              </Button>
+            </div>
+          </form>
+        </DialogContent>
+      </Dialog>
+
+      <ConfirmDeleteDialog
+        open={Boolean(deleteTarget)}
+        onOpenChange={(open) => !open && setDeleteTarget(null)}
+        title={deleteTarget?.title}
+        loading={deletingTarget}
+        onConfirm={async () => {
+          if (!deleteTarget) return;
+          setDeletingTarget(true);
+          try {
+            if (deleteTarget.type === 'mou') {
+              await apiClient.delete(`/admin/mous/${deleteTarget.id}`);
+              showSuccessToast('MoU record deleted.');
+            } else if (deleteTarget.type === 'gallery') {
+              await apiClient.delete(`/admin/gallery/${deleteTarget.id}`);
+              showSuccessToast('Gallery photo deleted.');
+            } else {
+              await apiClient.delete(`/admin/impact-stats/${deleteTarget.id}`);
+              showSuccessToast('Impact counter deleted.');
+            }
+            setDeleteTarget(null);
+            await loadAll();
+          } catch (err) {
+            showErrorToast(extractApiErrorMessage(err));
+          } finally {
+            setDeletingTarget(false);
+          }
+        }}
+      />
     </div>
   );
 }

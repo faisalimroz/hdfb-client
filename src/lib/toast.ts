@@ -16,3 +16,22 @@ export function showUploadToast(message: string): void {
     },
   });
 }
+
+export const showSuccessToast = showUploadToast;
+
+export function showErrorToast(message: string): void {
+  toast.error(message, {
+    duration: 4500,
+    style: {
+      background: '#dc2626',
+      color: '#ffffff',
+      fontWeight: '600',
+      borderRadius: '0.625rem',
+      boxShadow: '0 10px 25px -5px rgba(220, 38, 38, 0.35)',
+    },
+    iconTheme: {
+      primary: '#ffffff',
+      secondary: '#dc2626',
+    },
+  });
+}

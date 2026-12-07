@@ -6,6 +6,7 @@ import {
   BilingualFieldPair,
   hasBlankBilingualFields,
 } from '@/components/admin/BilingualFieldPair';
+import { ConfirmDeleteDialog } from '@/components/admin/ConfirmDeleteDialog';
 import { ImageCropUploadField } from '@/components/admin/ImageCropUploadField';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -20,6 +21,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import { apiClient, extractApiErrorMessage, resolveMediaUrl } from '@/lib/api';
+import { showErrorToast, showSuccessToast } from '@/lib/toast';
 import { HeroSlide } from '@/types/api';
 
 const EMPTY_FORM = {
@@ -40,6 +42,8 @@ export default function AdminHeroSlidesPage() {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [form, setForm] = useState(EMPTY_FORM);
   const [saving, setSaving] = useState(false);
+  const [deleteTargetId, setDeleteTargetId] = useState<string | null>(null);
+  const [deleting, setDeleting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const load = async () => {
@@ -99,22 +103,35 @@ export default function AdminHeroSlidesPage() {
     try {
       if (editingId) {
         await apiClient.put(`/admin/hero-slides/${editingId}`, form);
+        showSuccessToast('Hero slide updated successfully!');
       } else {
         await apiClient.post('/admin/hero-slides', form);
+        showSuccessToast('Hero slide created successfully!');
       }
       setModalOpen(false);
       await load();
     } catch (err) {
-      setError(extractApiErrorMessage(err));
+      const msg = extractApiErrorMessage(err);
+      setError(msg);
+      showErrorToast(msg);
     } finally {
       setSaving(false);
     }
   };
 
-  const handleDelete = async (id: string) => {
-    if (!window.confirm('Delete this hero slide?')) return;
-    await apiClient.delete(`/admin/hero-slides/${id}`);
-    await load();
+  const handleDelete = async () => {
+    if (!deleteTargetId) return;
+    setDeleting(true);
+    try {
+      await apiClient.delete(`/admin/hero-slides/${deleteTargetId}`);
+      showSuccessToast('Hero slide deleted successfully!');
+      setDeleteTargetId(null);
+      await load();
+    } catch (err) {
+      showErrorToast(extractApiErrorMessage(err));
+    } finally {
+      setDeleting(false);
+    }
   };
 
   return (
@@ -167,7 +184,7 @@ export default function AdminHeroSlidesPage() {
                       size="sm"
                       variant="outline"
                       className="text-red-600"
-                      onClick={() => handleDelete(slide._id)}
+                      onClick={() => setDeleteTargetId(slide._id)}
                     >
                       <Trash2 className="h-3.5 w-3.5" />
                     </Button>
@@ -267,6 +284,15 @@ export default function AdminHeroSlidesPage() {
           </form>
         </DialogContent>
       </Dialog>
+
+      <ConfirmDeleteDialog
+        open={Boolean(deleteTargetId)}
+        onOpenChange={(open) => !open && setDeleteTargetId(null)}
+        title="Delete Hero Slide"
+        description="Are you sure you want to delete this hero slide?"
+        loading={deleting}
+        onConfirm={handleDelete}
+      />
     </div>
   );
 }

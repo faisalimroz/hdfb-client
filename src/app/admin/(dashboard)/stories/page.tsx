@@ -6,6 +6,7 @@ import {
   BilingualFieldPair,
   hasBlankBilingualFields,
 } from '@/components/admin/BilingualFieldPair';
+import { ConfirmDeleteDialog } from '@/components/admin/ConfirmDeleteDialog';
 import { ImageCropUploadField } from '@/components/admin/ImageCropUploadField';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -20,6 +21,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import { apiClient, extractApiErrorMessage } from '@/lib/api';
+import { showErrorToast, showSuccessToast } from '@/lib/toast';
 import { Story, StoryType } from '@/types/api';
 
 const EMPTY_FORM = {
@@ -42,6 +44,8 @@ export default function AdminStoriesPage() {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [form, setForm] = useState(EMPTY_FORM);
   const [saving, setSaving] = useState(false);
+  const [deleteTargetId, setDeleteTargetId] = useState<string | null>(null);
+  const [deleting, setDeleting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const load = async () => {
@@ -108,22 +112,35 @@ export default function AdminStoriesPage() {
 
       if (editingId) {
         await apiClient.put(`/admin/stories/${editingId}`, payload);
+        showSuccessToast('Story updated successfully!');
       } else {
         await apiClient.post('/admin/stories', payload);
+        showSuccessToast('Story created successfully!');
       }
       setModalOpen(false);
       await load();
     } catch (err) {
-      setError(extractApiErrorMessage(err));
+      const msg = extractApiErrorMessage(err);
+      setError(msg);
+      showErrorToast(msg);
     } finally {
       setSaving(false);
     }
   };
 
-  const handleDelete = async (id: string) => {
-    if (!window.confirm('Delete this story?')) return;
-    await apiClient.delete(`/admin/stories/${id}`);
-    await load();
+  const handleDelete = async () => {
+    if (!deleteTargetId) return;
+    setDeleting(true);
+    try {
+      await apiClient.delete(`/admin/stories/${deleteTargetId}`);
+      showSuccessToast('Story deleted successfully!');
+      setDeleteTargetId(null);
+      await load();
+    } catch (err) {
+      showErrorToast(extractApiErrorMessage(err));
+    } finally {
+      setDeleting(false);
+    }
   };
 
   return (
@@ -180,7 +197,7 @@ export default function AdminStoriesPage() {
                         size="sm"
                         variant="outline"
                         className="text-red-600"
-                        onClick={() => handleDelete(s._id)}
+                        onClick={() => setDeleteTargetId(s._id)}
                       >
                         <Trash2 className="h-3.5 w-3.5" />
                       </Button>
@@ -287,6 +304,15 @@ export default function AdminStoriesPage() {
           </form>
         </DialogContent>
       </Dialog>
+
+      <ConfirmDeleteDialog
+        open={Boolean(deleteTargetId)}
+        onOpenChange={(open) => !open && setDeleteTargetId(null)}
+        title="Delete Story"
+        description="Are you sure you want to delete this story?"
+        loading={deleting}
+        onConfirm={handleDelete}
+      />
     </div>
   );
 }

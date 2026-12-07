@@ -13,7 +13,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import { apiClient, extractApiErrorMessage } from '@/lib/api';
-import { showUploadToast } from '@/lib/toast';
+import { showErrorToast, showUploadToast } from '@/lib/toast';
 import { SocialLink } from '@/types/api';
 
 export default function AdminSiteControlsPage() {
@@ -118,7 +118,9 @@ export default function AdminSiteControlsPage() {
       });
       showUploadToast('Site settings saved successfully!');
     } catch (err) {
-      setError(extractApiErrorMessage(err));
+      const msg = extractApiErrorMessage(err);
+      setError(msg);
+      showErrorToast(msg);
     } finally {
       setSaving(false);
     }

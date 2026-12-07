@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { apiClient, extractApiErrorMessage } from '@/lib/api';
+import { showErrorToast, showSuccessToast } from '@/lib/toast';
 import { formatBdt, formatDateLocalized } from '@/lib/utils';
 import { Category, DonationRecord, PaginationInfo } from '@/types/api';
 
@@ -81,8 +82,9 @@ export default function AdminDonorsPage() {
       a.click();
       a.remove();
       window.URL.revokeObjectURL(blobUrl);
+      showSuccessToast('PDF invoice downloaded.');
     } catch (err) {
-      alert(extractApiErrorMessage(err));
+      showErrorToast(extractApiErrorMessage(err));
     }
   };
 

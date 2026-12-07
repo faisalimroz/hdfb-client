@@ -6,6 +6,7 @@ import {
   BilingualFieldPair,
   hasBlankBilingualFields,
 } from '@/components/admin/BilingualFieldPair';
+import { ConfirmDeleteDialog } from '@/components/admin/ConfirmDeleteDialog';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -20,6 +21,7 @@ import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { apiClient, extractApiErrorMessage, resolveMediaUrl } from '@/lib/api';
+import { showErrorToast, showSuccessToast } from '@/lib/toast';
 import { formatDateLocalized } from '@/lib/utils';
 import { Career, JobApplication, VolunteerApplication } from '@/types/api';
 
@@ -53,6 +55,8 @@ export default function AdminGetInvolvedPage() {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [form, setForm] = useState(EMPTY_CAREER);
   const [saving, setSaving] = useState(false);
+  const [deleteCareerId, setDeleteCareerId] = useState<string | null>(null);
+  const [deletingCareer, setDeletingCareer] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const loadAll = async () => {
@@ -166,13 +170,17 @@ export default function AdminGetInvolvedPage() {
 
       if (editingId) {
         await apiClient.put(`/admin/careers/${editingId}`, payload);
+        showSuccessToast('Career posting updated successfully!');
       } else {
         await apiClient.post('/admin/careers', payload);
+        showSuccessToast('Career posting created successfully!');
       }
       setModalOpen(false);
       await loadAll();
     } catch (err) {
-      setError(extractApiErrorMessage(err));
+      const msg = extractApiErrorMessage(err);
+      setError(msg);
+      showErrorToast(msg);
     } finally {
       setSaving(false);
     }
@@ -244,11 +252,7 @@ export default function AdminGetInvolvedPage() {
                           size="sm"
                           variant="outline"
                           className="text-red-600"
-                          onClick={async () => {
-                            if (!window.confirm('Delete this career posting?')) return;
-                            await apiClient.delete(`/admin/careers/${c._id}`);
-                            await loadAll();
-                          }}
+                          onClick={() => setDeleteCareerId(c._id)}
                         >
                           <Trash2 className="h-3.5 w-3.5" />
                         </Button>
@@ -470,6 +474,28 @@ export default function AdminGetInvolvedPage() {
           </form>
         </DialogContent>
       </Dialog>
+
+      <ConfirmDeleteDialog
+        open={Boolean(deleteCareerId)}
+        onOpenChange={(open) => !open && setDeleteCareerId(null)}
+        title="Delete Career Posting"
+        description="Are you sure you want to delete this career posting?"
+        loading={deletingCareer}
+        onConfirm={async () => {
+          if (!deleteCareerId) return;
+          setDeletingCareer(true);
+          try {
+            await apiClient.delete(`/admin/careers/${deleteCareerId}`);
+            showSuccessToast('Career posting deleted.');
+            setDeleteCareerId(null);
+            await loadAll();
+          } catch (err) {
+            showErrorToast(extractApiErrorMessage(err));
+          } finally {
+            setDeletingCareer(false);
+          }
+        }}
+      />
     </div>
   );
 }
