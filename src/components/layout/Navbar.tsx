@@ -138,7 +138,7 @@ export function Navbar({ locale, navbarCategories }: NavbarProps) {
             <DropdownMenuContent align="start" className="min-w-[260px]">
               <DropdownMenuItem asChild>
                 <Link href={`/${locale}/focus-areas`} className="font-semibold">
-                  {dict.focusAreas.pageTitle}
+                  {locale === 'bn' ? 'সবগুলো' : 'All'}
                 </Link>
               </DropdownMenuItem>
               {navbarCategories.map((cat) => (
@@ -284,7 +284,7 @@ export function Navbar({ locale, navbarCategories }: NavbarProps) {
               onClick={() => setMobileOpen(false)}
               className="block rounded-md px-5 py-1.5 text-sm font-semibold text-[#0F294A] hover:bg-[#eaf4ff]"
             >
-              {dict.focusAreas.pageTitle}
+              {locale === 'bn' ? 'সবগুলো' : 'All'}
             </Link>
             {navbarCategories.map((cat) => (
               <Link
